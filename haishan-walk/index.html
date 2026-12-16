@@ -92,13 +92,15 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
 @keyframes stamp{0%{transform:scale(2.4) rotate(-18deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(-8deg);opacity:1}}
 @media (max-width:520px){.pad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px)}.btns button{padding:7px 9px;font-size:13px}#chapterChip{max-width:54vw}}
 @media (prefers-reduced-motion:reduce){.stampfly{animation:none}}
+.xclose{position:sticky;top:8px;float:right;margin:8px 8px -42px 0;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:17px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.xclose[hidden]{display:none}
 
 .zoom button.on{background:var(--anka);color:#fff;border-color:var(--anka)}
 .panel{position:absolute;z-index:5;background:rgba(251,252,249,.97);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(36,48,43,.18);padding:10px 12px;font-size:13px;line-height:1.45}
-#lpanel{right:max(64px,calc(env(safe-area-inset-right,0px) + 64px));top:calc(env(safe-area-inset-top,0px) + 120px);width:min(290px,72vw);max-height:60vh;overflow:auto}
+#lpanel{z-index:4;right:max(64px,calc(env(safe-area-inset-right,0px) + 64px));top:calc(env(safe-area-inset-top,0px) + 120px);width:min(290px,72vw);max-height:60vh;overflow:auto}
 #lpanel h4{margin:6px 0 4px;font-size:13px}#lpanel label{display:flex;gap:6px;align-items:center;padding:3px 0;cursor:pointer}
 #lpanel input[type=range]{width:100%}
-#navp{left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 96px);width:min(300px,64vw)}
+#navp{z-index:4;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 96px);width:min(300px,64vw)}
 #navp .seg{display:flex;gap:4px;margin:6px 0}#navp .seg button{flex:1;padding:5px 0;font-size:13px;border-radius:8px}
 #navp .seg button.on{background:var(--anka);color:#fff;border-color:var(--anka)}
 #navp a.gbtn{display:block;text-align:center;margin-top:6px;padding:7px;border-radius:8px;background:#24302b;color:#fff;text-decoration:none;font-weight:600}
@@ -118,7 +120,7 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
   </div>
   <div class="zoom"><button id="zin" aria-label="放大地圖">＋</button><button id="zout" aria-label="縮小地圖">－</button><button id="home" aria-label="鏡頭回到阿麴" title="回到阿麴">◎</button><button id="bLive" aria-label="現場走讀：使用手機定位" title="現場走讀（GPS 定位）">📍</button><button id="bNavT" aria-label="真實道路導航" title="導航">🧭</button><button id="bLayer" aria-label="切換底圖與老地圖" title="圖層">🗺</button></div>
   <div class="panel" id="lpanel" hidden>
-    <h4>底圖</h4>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0">底圖</h4><button class="x" id="lpX" aria-label="關閉圖層選單" style="border:1px solid var(--line);background:#fff;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer">✕</button></div>
     <label><input type="radio" name="base" value="hand" checked>手繪遊戲地圖</label>
     <label><input type="radio" name="base" value="emap">現代電子地圖（國土測繪中心）</label>
     <label><input type="radio" name="base" value="photo">正射影像（航照）</label>
@@ -154,7 +156,7 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
     </div>
   </div>
   <div class="toast" id="toast" hidden></div>
-  <div class="veil" id="veil" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="inner" id="dlg"></div></div></div>
+  <div class="veil" id="veil" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><button class="xclose" id="xclose" aria-label="關閉視窗" title="關閉">✕</button><div class="inner" id="dlg"></div></div></div>
 </div>
 
 <script>
@@ -410,7 +412,9 @@ function checkStops(){let near=null;const auto=S.route.length&&!S.padNav&&!S.liv
 
 /* ---------- 對話卡片 ---------- */
 const veil=document.getElementById('veil'),dlg=document.getElementById('dlg');
-function show(html,onReady){dlg.innerHTML=html;veil.hidden=false;S.paused=true;S.keys={};S.padDir=null;onReady&&onReady();const f=dlg.querySelector('button.primary,button');f&&f.focus()}
+function show(html,onReady){dlg.innerHTML=html;veil.hidden=false;S.paused=true;S.keys={};S.padDir=null;onReady&&onReady();document.getElementById('xclose').hidden=!S.started;if(window.onDlgShow)onDlgShow();dlg.parentElement.scrollTop=0;const f=dlg.querySelector('button.primary,button');f&&f.focus()}
+function xClose(){if(veil.hidden||!S.started)return;const b=['#leave','#no','#keep'].map(q=>dlg.querySelector(q)).find(Boolean)||dlg.querySelector('#ok')||dlg.querySelector('button.primary:not(#again)');if(b)b.click();else hide()}
+document.getElementById('xclose').onclick=xClose;window.addEventListener('keydown',e=>{if(e.key==='Escape')xClose()});
 function hide(){veil.hidden=true;if(S.started&&!S.finished)S.paused=false;last=performance.now()}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function say(t){return `<div class="say">${ANKA_SVG(56)}<p>${esc(t)}</p></div>`}
@@ -595,8 +599,12 @@ function drawTiles(id,alpha){const T=TILES[id];if(!T)return;
 function setOld(id,quiet){BASE.old=id||'';const r=document.querySelector(`#lpanel input[name=old][value="${BASE.old}"]`);if(r)r.checked=true;updAttr();if(!quiet&&id)toast('已疊上 '+TILES[id].name)}
 function updAttr(){const a=[];if(BASE.base!=='hand')a.push('底圖：內政部國土測繪中心');if(BASE.old)a.push(TILES[BASE.old].name+'：中研院臺灣百年歷史地圖');if(NAV.on)a.push('路線：OpenStreetMap／FOSSGIS OSRM');const el=document.getElementById('attr');el.textContent=a.join('｜');el.hidden=!a.length;el.style.bottom=((S.barH||150)+4)+'px'}
 function stageHTML(s){const id=STAGE[s.no];if(!id)return'';return `<div class="stagebox"><span>🗺 故事舞台：<b>${TILES[id].name}</b><br><span class="meta">${esc(STAGE_WHY[s.no]||'')}</span></span><button class="ghost" onclick="setOld('${id}');hide()">看老地圖</button></div>`}
-// 圖層面板
-document.getElementById('bLayer').onclick=()=>{const p=document.getElementById('lpanel');p.hidden=!p.hidden;document.getElementById('bLayer').classList.toggle('on',!p.hidden)};
+// 圖層面板（✕、開視窗、點地圖都會收起）
+function lpShow(on){const p=document.getElementById('lpanel');p.hidden=!on;document.getElementById('bLayer').classList.toggle('on',on)}
+document.getElementById('bLayer').onclick=()=>lpShow(document.getElementById('lpanel').hidden);
+document.getElementById('lpX').onclick=()=>lpShow(false);
+window.onDlgShow=()=>lpShow(false);
+cv.addEventListener('pointerdown',()=>lpShow(false));
 document.querySelectorAll('#lpanel input[name=base]').forEach(r=>r.onchange=()=>{BASE.base=r.value;updAttr()});
 document.querySelectorAll('#lpanel input[name=old]').forEach(r=>r.onchange=()=>{setOld(r.value,true)});
 document.getElementById('op').oninput=e=>{BASE.op=e.target.value/100;document.getElementById('opv').textContent=e.target.value+'%'};
