@@ -94,6 +94,7 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
 @media (prefers-reduced-motion:reduce){.stampfly{animation:none}}
 .xclose{position:sticky;top:8px;float:right;margin:8px 8px -42px 0;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:17px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .xclose[hidden]{display:none}
+.opts button.cut{text-decoration:line-through;opacity:.35}
 
 .zoom button.on{background:var(--anka);color:#fff;border-color:var(--anka)}
 .panel{position:absolute;z-index:5;background:rgba(251,252,249,.97);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(36,48,43,.18);padding:10px 12px;font-size:13px;line-height:1.45}
@@ -339,7 +340,7 @@ function draw(){
   if(S.dest){const q=w2s(S.dest[0],S.dest[1]);cx.strokeStyle='rgba(179,38,46,.6)';cx.lineWidth=2;cx.beginPath();cx.arc(q[0],q[1],10,0,7);cx.stroke()}
   // 站點
   for(const s of STATIONS){const q=w2s(s.x,s.y);const got=S.stamps[s.no];const r=s.main?13:8;
-    cx.beginPath();cx.arc(q[0],q[1],r,0,7);cx.fillStyle=got?(S.wrong[s.no]?'#8e6a5a':'#b3262e'):(s.main?'#fbfcf9':'#f4ead9');cx.fill();
+    cx.beginPath();cx.arc(q[0],q[1],r,0,7);cx.fillStyle=got?('#b3262e'):(s.main?'#fbfcf9':'#f4ead9');cx.fill();
     cx.lineWidth=s.main?3:2;cx.strokeStyle=s.main?'#b3262e':'#b9874d';cx.stroke();
     cx.fillStyle=got?'#fff':(s.main?'#b3262e':'#7a5428');cx.font=`700 ${s.main?12:10}px "Noto Sans TC",sans-serif`;cx.fillText(got?'✓':s.no,q[0],q[1]+.5);
     if(z>0.16||s.main){cx.font=`${s.main?13:12}px "Noto Sans TC",sans-serif`;const tw=cx.measureText(s.short).width;
@@ -412,7 +413,7 @@ function checkStops(){let near=null;const auto=S.route.length&&!S.padNav&&!S.liv
 
 /* ---------- 對話卡片 ---------- */
 const veil=document.getElementById('veil'),dlg=document.getElementById('dlg');
-function show(html,onReady){dlg.innerHTML=html;veil.hidden=false;S.paused=true;S.keys={};S.padDir=null;onReady&&onReady();document.getElementById('xclose').hidden=!S.started;if(window.onDlgShow)onDlgShow();dlg.parentElement.scrollTop=0;const f=dlg.querySelector('button.primary,button');f&&f.focus()}
+function show(html,onReady){dlg.innerHTML=html;delete dlg.dataset.hint;veil.hidden=false;S.paused=true;S.keys={};S.padDir=null;onReady&&onReady();document.getElementById('xclose').hidden=!S.started;if(window.onDlgShow)onDlgShow();dlg.parentElement.scrollTop=0;const f=dlg.querySelector('button.primary,button');f&&f.focus()}
 function xClose(){if(veil.hidden||!S.started)return;const b=['#leave','#no','#keep'].map(q=>dlg.querySelector(q)).find(Boolean)||dlg.querySelector('#ok')||dlg.querySelector('button.primary:not(#again)');if(b)b.click();else hide()}
 document.getElementById('xclose').onclick=xClose;window.addEventListener('keydown',e=>{if(e.key==='Escape')xClose()});
 function hide(){veil.hidden=true;if(S.started&&!S.finished)S.paused=false;last=performance.now()}
@@ -441,10 +442,12 @@ function openStop(s){
   const q=s.quiz;
   show(head+`<h3>阿麴的問題</h3><p>${esc(q.q)}</p><div class="opts" id="opts">${q.opts.map((o,i)=>`<button data-i="${i}">${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join('')}</div><div id="fb"><div class="row end"><button class="ghost" id="leave">先離開，等一下再回來答</button></div></div>`,()=>{
     bindMore();bindLeave(s);dlg.querySelectorAll('#opts button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;const right=i===q.a;
-      dlg.querySelectorAll('#opts button').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('right')});if(!right)b.classList.add('wrong');
-      if(!right&&S.mode==='challenge')S.pen+=30;
-      document.getElementById('fb').innerHTML=say((right?'答對了！':'差一點！'+(S.mode==='challenge'?'（加罰 30 秒）':''))+q.ex)+`<div class="row end" style="margin-top:10px"><button class="primary" id="ok">${right?'蓋上印章':'蓋補章，繼續'}</button></div>`;
-      const ok=document.getElementById('ok');ok.focus();ok.onclick=()=>{give(s,!right);hide();afterMain(s)}})})}
+      if(!right){b.disabled=true;b.classList.add('wrong');S.wrong[s.no]=1;if(S.mode==='challenge')S.pen+=30;
+        let cut=false;if(!dlg.dataset.hint){const rest=[...dlg.querySelectorAll('#opts button')].filter(x=>!x.disabled&&+x.dataset.i!==q.a);if(rest.length>1){const c=rest[Math.floor(Math.random()*rest.length)];c.disabled=true;c.classList.add('cut');cut=true}dlg.dataset.hint=1}
+        document.getElementById('fb').innerHTML=say('不對喔！'+(S.mode==='challenge'?'（加罰 30 秒）':'')+(cut?'我幫你刪掉一個錯的選項，剩下兩個選一個！':'再想想看，')+'剛剛的故事裡有答案，答對才能蓋章。')+`<div class="row end"><button class="ghost" id="leave">先離開，等一下再回來答</button></div>`;bindLeave(s);return}
+      dlg.querySelectorAll('#opts button').forEach(x=>{x.disabled=true;if(+x.dataset.i===q.a)x.classList.add('right')});
+      document.getElementById('fb').innerHTML=say('答對了！'+q.ex)+`<div class="row end" style="margin-top:10px"><button class="primary" id="ok">蓋上印章</button></div>`;
+      const ok=document.getElementById('ok');ok.focus();ok.onclick=()=>{give(s,false);hide();afterMain(s)}})})}
 function bindLeave(s){const b=document.getElementById('leave');if(b)b.onclick=()=>{hide();toast(`離開「${s.short}」，之後回來再蓋章`)}}
 function bindMore(){const b=document.getElementById('moreBtn'),t=document.getElementById('storyTxt');if(b)b.onclick=()=>{t.hidden=!t.hidden;b.textContent=t.hidden?'看完整故事':'收合'}}
 function give(s,wrong){S.stamps[s.no]=Date.now();if(wrong)S.wrong[s.no]=1;
@@ -461,7 +464,7 @@ function intro(){show(`<div class="eyebrow">海山地區社區GIS原理與應用
     <div style="padding-left:3.2em;text-indent:-3.2em"><b>組員</b>　施閔薰、曾欣楹、何秉諭、陳柏翰、王沛瑀、曾昱銘、廖芝敏、蔡廷函、許芳瑜</div>
   </div>
   ${say('嗨，我是阿麴！我想沿著大漢溪，從樹林一路走到三峽，找回 2017 年三鶯走路節手冊裡的地方，再加上我們新找到的點，一共 22 個。陪我一起去蓋章好嗎？')}
-  <p>22 個站<b>每一站都有一題問答</b>，回答後才能蓋章。地圖上有 <b>11 個主站</b>（方形紅框）和 <b>11 個小站</b>（圓形），22 站全部蓋完就能拿到完成證明。</p>
+  <p>22 個站<b>每一站都有一題問答</b>，<b>答對才能蓋章</b>。地圖上有 <b>11 個主站</b>（方形紅框）和 <b>11 個小站</b>（圓形），22 站全部蓋完就能拿到完成證明。</p>
   <div class="row"><input type="text" id="nick" maxlength="12" placeholder="你的暱稱（會寫在完成證明上）" aria-label="你的暱稱" value="${esc(S.name)}"></div>
   <div class="row end"><button class="ghost" id="bHow">怎麼玩</button><button id="bSlow">慢遊模式</button><button class="primary" id="bChal">挑戰模式（計時）</button></div>
   <p class="credits">地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>（ODbL）｜點位與文字：2017三鶯走路節手冊、海山地區社區GIS課程小組整理｜照片：課程小組組員拍攝</p>`,()=>{
@@ -470,7 +473,7 @@ function begin(mode){const nk=document.getElementById('nick');S.name=(nk&&nk.val
   const ch=CHAPTERS[0];S.chapShown[1]=1;showChapter(ch)}
 function help(){show(`<h2 id="dlgTitle">怎麼玩</h2>
   <p><b>移動：</b>電腦用方向鍵或 WASD；手機用左下角方向鍵，或直接點地圖上的位置、點站點，阿麴就會沿著道路自己走過去。阿麴只能走在路上，方向鍵在路口會轉向最接近的那條路。</p>
-  <p><b>蓋章：</b>靠近站點就會打開故事卡。每一站都要回答一題，答對蓋紅章；答錯也能蓋「補章」，挑戰模式會加罰 30 秒。</p>
+  <p><b>蓋章：</b>靠近站點就會打開故事卡。每一站都要回答一題，<b>答對才能蓋章</b>；答錯可以再選一次，或先離開、之後回來再答。挑戰模式每答錯一次加罰 30 秒。</p>
   <p><b>指路：</b>紅色虛線沿著道路，依序指向下一個還沒蓋章的站，可以用「指路」按鈕開關。</p>
   <p><b>道路：</b>地圖只保留主要道路（資料來自 OpenStreetMap，路名標在路上）；咖啡色虛線是從大路通往站點的小路。紅色虛線是到下一站的建議路線。</p>
   <p><b>📍 現場走讀：</b>到了現場按右側 📍，允許手機定位後，阿麴會跟著你的位置走。走到站點 150 公尺內（鶯歌石、尖山堆、鳶山這類山區 300 公尺）就會自動打開故事卡。</p>
@@ -478,13 +481,13 @@ function help(){show(`<h2 id="dlgTitle">怎麼玩</h2>
   <p><b>🗺 圖層：</b>底圖可換成現代電子地圖或航照，也能疊上 1904、1921 臺灣堡圖或 1931 埤圳圖，用透明度滑桿對照今昔。到了有「故事舞台」的站，會自動換成故事年代的老地圖。</p>
   <p><b>地圖：</b>拖曳可以移動鏡頭，＋／－縮放，◎ 回到阿麴。綠色點線是 2017 步行路線，橘色虛線是接駁車路線。</p>
   <div class="row end"><button class="primary" id="ok">${S.started?'回到遊戲':'回到開場'}</button></div>`,()=>document.getElementById('ok').onclick=()=>S.started?hide():intro())}
-function book(){const cells=STATIONS.map(s=>`<button class="slot ${S.stamps[s.no]?'got':''}" data-no="${s.no}">${sealSVG(s,!!S.stamps[s.no],!!S.wrong[s.no])}<span>${s.no}. ${esc(s.short)}</span></button>`).join('');
+function book(){const cells=STATIONS.map(s=>`<button class="slot ${S.stamps[s.no]?'got':''}" data-no="${s.no}">${sealSVG(s,!!S.stamps[s.no],false)}<span>${s.no}. ${esc(s.short)}</span></button>`).join('');
   show(`<h2 id="dlgTitle">印章冊</h2><p class="meta">方形是主站、圓形是小站。點還沒蓋的章，阿麴會沿著道路走過去。</p><div class="book">${cells}</div><div class="row end"><button class="primary" id="ok">關閉</button></div>`,()=>{
   document.getElementById('ok').onclick=hide;dlg.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{const s=STATIONS.find(x=>x.no==b.dataset.no);if(!S.started){return}S.near=null;hide();goTo(stNode(s),[s.x,s.y],s.no);toast(`往「${s.short}」出發`)})})}
 function finish(){S.finished=true;S.paused=true;const total=S.t+S.pen;const right=STATIONS.filter(s=>S.stamps[s.no]&&!S.wrong[s.no]).length;
   let bestMsg='';if(S.mode==='challenge'){const b=+store.get('ankaBest')||0;if(!b||total<b){const ok=store.set('ankaBest',String(total));bestMsg=ok?'這是這台裝置上的最佳成績！':''}else bestMsg='這台裝置的最佳成績：'+fmt(b)}
   show(`<div class="eyebrow">旅程完成</div><h2 id="dlgTitle">${Object.keys(S.stamps).length>=STATIONS.length?'阿麴回到鳶山腳下了！':'今天的旅程先到這裡！'}</h2>
-   ${say(Object.keys(S.stamps).length>=STATIONS.length?`${S.name}，我們走完了 ${Object.keys(S.stamps).length} 站，22 題答對 ${right} 題！大漢溪養活了水圳、陶土，也帶走了一條消失的河。謝謝大家陪我走完海山！`:`${S.name}，我們走了 ${Object.keys(S.stamps).length} 站，答對 ${right} 題！還有 ${STATIONS.length-Object.keys(S.stamps).length} 站等你下次再來蓋章。謝謝大家陪我走這一段海山！`)}
+   ${say(Object.keys(S.stamps).length>=STATIONS.length?`${S.name}，我們走完了 ${Object.keys(S.stamps).length} 站，22 題裡一次就答對 ${right} 題！大漢溪養活了水圳、陶土，也帶走了一條消失的河。謝謝大家陪我走完海山！`:`${S.name}，我們走了 ${Object.keys(S.stamps).length} 站，其中一次就答對 ${right} 題！還有 ${STATIONS.length-Object.keys(S.stamps).length} 站等你下次再來蓋章。謝謝大家陪我走這一段海山！`)}
    ${S.mode==='challenge'?`<p class="num">挑戰用時 <b>${fmt(total)}</b>（含加罰 ${S.pen} 秒）。${bestMsg}</p>`:''}
    <div class="row"><input type="text" id="nm" maxlength="12" placeholder="寫上你的名字" aria-label="證明上的名字" value="${esc(S.name)}"><button class="primary" id="mk">產生完成證明</button></div>
    <div class="cert" id="cert"></div>
@@ -497,8 +500,8 @@ function makeCert(name,right,total){const c=document.createElement('canvas');c.w
   g.font='34px "LXGW WenKai TC",serif';g.fillText('茲證明',540,270);g.font='700 60px "LXGW WenKai TC",serif';g.fillStyle='#b3262e';g.fillText(name,540,350);
   const d=new Date();g.fillStyle='#24302b';g.font='32px "Noto Sans TC",sans-serif';
   g.fillText(`於 ${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日陪紅麴米阿麴`,540,430);const nS=Object.keys(S.stamps).length;g.fillText(nS>=STATIONS.length?`從樹林沿大漢溪走到三峽，走完三鶯全部 ${nS} 站`:`從樹林沿大漢溪走到三峽，走訪三鶯 ${nS} 站`,540,480);
-  g.fillText(`蓋章 ${Object.keys(S.stamps).length} 枚　答對 ${right} / 22 題${S.mode==='challenge'?'　用時 '+fmt(total):''}`,540,540);
-  const imgs=STATIONS.filter(s=>S.stamps[s.no]).map(s=>new Promise(r=>{const im=new Image();im.onload=()=>r([s,im]);im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sealSVG(s,true,!!S.wrong[s.no]))}));
+  g.fillText(`蓋章 ${Object.keys(S.stamps).length} 枚　一次答對 ${right} / 22 題${S.mode==='challenge'?'　用時 '+fmt(total):''}`,540,540);
+  const imgs=STATIONS.filter(s=>S.stamps[s.no]).map(s=>new Promise(r=>{const im=new Image();im.onload=()=>r([s,im]);im.onerror=()=>r(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sealSVG(s,true,false))}));
   const ai=new Image();ai.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ANKA_SVG(256));
   Promise.all(imgs.concat([new Promise(r=>{ai.onload=()=>r(1);ai.onerror=()=>r(1)})])).then(arr=>{let i=0;for(const it of arr){if(!it||it===1)continue;const [s,im]=it;const col=i%6,row=Math.floor(i/6);g.drawImage(im,135+col*140,600+row*140,120,120);i++}
     g.drawImage(ai,800,1040,200,200);g.font='24px "Noto Sans TC",sans-serif';g.fillStyle='#5a6a62';g.textAlign='left';
