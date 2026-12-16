@@ -131,7 +131,7 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
     <label><input type="radio" name="old" value="1921">1921 臺灣堡圖（大正版）</label>
     <label><input type="radio" name="old" value="1931">1931 埤圳灌溉排水區域圖</label>
     <label style="display:block">老地圖透明度 <span id="opv">85%</span><input type="range" id="op" min="20" max="100" value="85"></label>
-    <label><input type="checkbox" id="autoOld" checked>到站時自動換成故事年代的老地圖</label>
+    <label><input type="checkbox" id="autoOld">到站時自動換成故事年代的老地圖</label>
     <p class="meta" style="margin:6px 0 0">現代底圖：內政部國土測繪中心（臺灣通用電子地圖、正射影像）。老地圖：中央研究院人文社會科學研究中心地理資訊科學研究專題中心「臺灣百年歷史地圖」。</p>
   </div>
   <div class="panel" id="navp" hidden>
@@ -578,7 +578,7 @@ const TILES={
 const STAGE={1:'1921',2:'1904',7:'1921',9:'1931',11:'1904',16:'1904',18:'1904',20:'1904',21:'1904'};
 const STAGE_WHY={1:'1917 年立碑，看 1909～1911 年整修合併後的後村圳',2:'看潭底、海山庄早期的開墾聚落',7:'1920 年改名「山子腳驛」後的車站周邊',9:'日治時期的埤圳灌溉範圍',11:'改名前的「鶯歌石」舊地名',16:'獨立山體的地形',18:'最接近 1895 年隆恩埔戰役的年代',20:'1924 年桃園大圳開鑿、河道乾涸以前的隆恩河',21:'舊地名「三角湧」'};
 const MOUNT=new Set([11,16,21]);
-const BASE={base:'hand',old:'',op:.85,auto:true};
+const BASE={base:'hand',old:'',op:.85,auto:false};
 const W2L=(x,y)=>[x/KX+LON0,LAT0-y/KY];
 const tile2lon=(x,z)=>x/2**z*360-180, tile2lat=(y,z)=>Math.atan(Math.sinh(Math.PI*(1-2*y/2**z)))*180/Math.PI;
 const lon2tile=(lon,z)=>(lon+180)/360*2**z, lat2tile=(lat,z)=>(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*2**z;
