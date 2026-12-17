@@ -409,11 +409,14 @@ function padStep(dx,dy){const E=NET.edges[S.loc.e];const s=S.loc.s;
   if(best){S.loc={e:best.e,s:best.s0};S.route=[best]}}
 function goTo(node,mark,no){const r=routeTo(node);if(!r){toast('這裡走不到喔');return}S.padNav=false;S.route=r.segs;S.dest=mark||NET.nodes[node];S.destNo=no||0;S.cam.follow=true}
 function checkStops(){let near=null;const auto=S.route.length&&!S.padNav&&!S.live;for(const s of STATIONS){if(auto&&S.destNo!==s.no)continue;if(Math.hypot(s.x-S.x,s.y-S.y)<(S.live?(MOUNT.has(s.no)?300:150):60)){near=s;break}}
-  if(near&&S.near!==near.no){S.near=near.no;openStop(near)} if(!near)S.near=null}
+  if(near&&S.near!==near.no){S.near=near.no;const pv=!veil.hidden&&+dlg.dataset.preview===near.no;
+    if(!veil.hidden&&!pv){S.near=null;return}
+    openStop(near);if(pv&&!veil.hidden){toast(`阿麴到「${near.short}」了！`);const o=dlg.querySelector('#opts');if(o)setTimeout(()=>o.scrollIntoView({behavior:'smooth',block:'center'}),150)}} if(!near)S.near=null}
+setInterval(()=>{const el=document.getElementById('walkLeft');if(el&&dlg.dataset.preview){const s=STATIONS.find(x=>x.no===+dlg.dataset.preview);el.textContent=Math.round(Math.hypot(s.x-S.x,s.y-S.y))}},400);
 
 /* ---------- 對話卡片 ---------- */
 const veil=document.getElementById('veil'),dlg=document.getElementById('dlg');
-function show(html,onReady){dlg.innerHTML=html;delete dlg.dataset.hint;veil.hidden=false;S.paused=true;S.keys={};S.padDir=null;onReady&&onReady();document.getElementById('xclose').hidden=!S.started;if(window.onDlgShow)onDlgShow();dlg.parentElement.scrollTop=0;const f=dlg.querySelector('button.primary,button');f&&f.focus()}
+function show(html,onReady){dlg.innerHTML=html;delete dlg.dataset.hint;delete dlg.dataset.preview;veil.hidden=false;S.paused=true;S.keys={};S.padDir=null;onReady&&onReady();document.getElementById('xclose').hidden=!S.started;if(window.onDlgShow)onDlgShow();dlg.parentElement.scrollTop=0;const f=dlg.querySelector('button.primary,button');f&&f.focus()}
 function xClose(){if(veil.hidden||!S.started)return;const b=['#leave','#no','#keep'].map(q=>dlg.querySelector(q)).find(Boolean)||dlg.querySelector('#ok')||dlg.querySelector('button.primary:not(#again)');if(b)b.click();else hide()}
 document.getElementById('xclose').onclick=xClose;window.addEventListener('keydown',e=>{if(e.key==='Escape')xClose()});
 function hide(){veil.hidden=true;if(S.started&&!S.finished)S.paused=false;last=performance.now()}
@@ -426,10 +429,10 @@ function photoHTML(s){const list=PHOTOS[s.no];
   return `<div class="phbox">${items}${nav}</div>`}
 function phNav(btn,d){const box=btn.closest('.phbox');const it=[...box.querySelectorAll('.phitem')];let i=it.findIndex(x=>!x.hidden);it[i].hidden=true;i=(i+d+it.length)%it.length;it[i].hidden=false;box.querySelector('.phcount').textContent=`${i+1} / ${it.length}`}
 
-function openStop(s){
+function openStop(s,preview){
   const ch=chapterOf(s.no);
   if(BASE.auto&&STAGE[s.no]&&S.chapShown[ch.id])setOld(STAGE[s.no]);
-  if(!S.chapShown[ch.id]){S.chapShown[ch.id]=1;return showChapter(ch,()=>openStop(s))}
+  if(!preview&&!S.chapShown[ch.id]){S.chapShown[ch.id]=1;return showChapter(ch,()=>openStop(s))}
   const got=S.stamps[s.no];
   const head=`<div class="eyebrow">${s.main?'主站':'小站'}・${esc(ch.name.split('　')[1])}</div><h2 id="dlgTitle">${s.no}. ${esc(s.name)}</h2>
    <div class="row"><span class="badge ${s.main?'main':''}">${esc(s.type1)}</span><span class="badge">${esc(s.era)}</span></div>
@@ -437,6 +440,10 @@ function openStop(s){
    <button class="more" id="moreBtn">看完整故事</button><p class="story" id="storyTxt" hidden>${esc(s.story)}</p>
    ${stageHTML(s)}<div class="row" style="gap:6px"><button class="ghost" onclick="navTo(${s.no},true)">🧭 導航到這站</button><a class="ghost btnlink" href="${gmapURL(s)}" target="_blank" rel="noopener" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;font-size:14px">Google 地圖 ↗</a></div>
    <div class="meta">${esc(s.addr)}${s.url?`　<a href="${esc(s.url)}" target="_blank" rel="noopener">延伸閱讀 ↗</a>`:''}</div>`;
+  if(preview){const far=()=>Math.round(Math.hypot(s.x-S.x,s.y-S.y));
+    const msg=got?'這一站已經蓋過章了，可以再看看故事。':S.live?'跟著導航走到這裡，到站後就能答題蓋章！':`我正在走過去（直線還有 <span id="walkLeft">${far()}</span> 公尺），到站後這張卡就會出現問題，答對就能蓋章！`;
+    show(head+say(msg)+`<div class="row end"><button class="ghost" id="leave">${got?'關閉':'先關掉，讓阿麴繼續走'}</button></div>`,()=>{bindMore();document.getElementById('leave').onclick=()=>{hide()}});
+    dlg.dataset.preview=s.no;S.paused=false;return}
   if(got){toast(`「${s.short}」已經蓋過章了`);return}
   if(!s.quiz){show(head+say('看完故事就能蓋章！')+`<div class="row end"><button class="ghost" id="leave">先離開</button><button class="primary" id="ok">蓋章，繼續</button></div>`,()=>{bindMore();bindLeave(s);document.getElementById('ok').onclick=()=>{give(s,false);hide()}});return}
   const q=s.quiz;
@@ -552,10 +559,10 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(
   if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];setZoom(pinch.z*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);return}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>6)drag.moved=true;if(drag.moved){S.cam.follow=false;S.cam.x=drag.cx-dx/S.cam.z;S.cam.y=drag.cy-dy/S.cam.z}}});
 cv.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
-  if(drag&&!drag.moved&&S.started&&!S.paused&&S.live){const r=cv.getBoundingClientRect();const hit=STATIONS.find(s=>{const q=w2s(s.x,s.y);return Math.hypot(q[0]-(e.clientX-r.left),q[1]-(e.clientY-r.top))<22});if(hit)navTo(hit.no)}
+  if(drag&&!drag.moved&&S.started&&!S.paused&&S.live){const r=cv.getBoundingClientRect();const hit=STATIONS.find(s=>{const q=w2s(s.x,s.y);return Math.hypot(q[0]-(e.clientX-r.left),q[1]-(e.clientY-r.top))<22});if(hit){navTo(hit.no);if(Math.hypot(hit.x-S.x,hit.y-S.y)<(MOUNT.has(hit.no)?300:150))openStop(hit);else openStop(hit,true)}}
   else if(drag&&!drag.moved&&S.started&&!S.paused){const r=cv.getBoundingClientRect();const w=s2w(e.clientX-r.left,e.clientY-r.top);
     const hit=STATIONS.find(s=>{const q=w2s(s.x,s.y);return Math.hypot(q[0]-(e.clientX-r.left),q[1]-(e.clientY-r.top))<20});
-    if(hit){S.near=null;goTo(stNode(hit),[hit.x,hit.y],hit.no)}else{const n=nearestNode(w[0],w[1],1500);if(n<0)toast('附近沒有道路');else goTo(n)}}
+    if(hit){S.near=null;const here=Math.hypot(hit.x-S.x,hit.y-S.y)<60;if(here)openStop(hit);else{goTo(stNode(hit),[hit.x,hit.y],hit.no);openStop(hit,true)}}else{const n=nearestNode(w[0],w[1],1500);if(n<0)toast('附近沒有道路');else goTo(n)}}
   drag=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(S.cam.z*(e.deltaY<0?1.15:1/1.15))},{passive:false});
 function setZoom(z){S.cam.z=Math.max(minZ(),Math.min(maxZ(),z))}
