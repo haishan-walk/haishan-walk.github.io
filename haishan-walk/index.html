@@ -108,6 +108,8 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
 #navp .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}#navp .x{border:0;background:none;font-size:16px;padding:0 4px;cursor:pointer}
 #attr{position:absolute;right:6px;font-size:10px;color:#3d4a44;background:rgba(251,252,249,.75);padding:1px 6px;border-radius:6px;pointer-events:none;max-width:70vw;text-align:right}
 .stagebox{background:#f3ecdf;border-radius:8px;padding:6px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ptlink{display:block;text-align:center;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;margin:4px 0}
+.zoom a.zbtn{display:flex;align-items:center;justify-content:center;text-decoration:none;width:40px;height:40px;font-size:18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-sizing:border-box}
 </style>
 
 <div id="app">
@@ -119,7 +121,7 @@ input[type=text]{font:inherit;font-size:16px;padding:9px 10px;border-radius:10px
       <div class="chip num" id="timerChip" hidden>⏱ <b id="timer">00:00</b></div>
     </div>
   </div>
-  <div class="zoom"><button id="zin" aria-label="放大地圖">＋</button><button id="zout" aria-label="縮小地圖">－</button><button id="home" aria-label="鏡頭回到阿麴" title="回到阿麴">◎</button><button id="bLive" aria-label="現場走讀：使用手機定位" title="現場走讀（GPS 定位）">📍</button><button id="bNavT" aria-label="真實道路導航" title="導航">🧭</button><button id="bLayer" aria-label="切換底圖與老地圖" title="圖層">🗺</button></div>
+  <div class="zoom"><button id="zin" aria-label="放大地圖">＋</button><button id="zout" aria-label="縮小地圖">－</button><button id="home" aria-label="鏡頭回到阿麴" title="回到阿麴">◎</button><button id="bLive" aria-label="現場走讀：使用手機定位" title="現場走讀（GPS 定位）">📍</button><button id="bNavT" aria-label="真實道路導航" title="導航">🧭</button><a id="bPoints" class="zbtn" href="points/" target="_blank" rel="noopener" aria-label="開啟 22 點位導覽網站" title="22 點位導覽網站">📋</a><button id="bLayer" aria-label="切換底圖與老地圖" title="圖層">🗺</button></div>
   <div class="panel" id="lpanel" hidden>
     <div style="display:flex;justify-content:space-between;align-items:center"><h4 style="margin:0">底圖</h4><button class="x" id="lpX" aria-label="關閉圖層選單" style="border:1px solid var(--line);background:#fff;border-radius:50%;width:32px;height:32px;font-size:16px;cursor:pointer">✕</button></div>
     <label><input type="radio" name="base" value="hand" checked>手繪遊戲地圖</label>
@@ -470,6 +472,7 @@ function intro(){show(`<div class="eyebrow">海山地區社區GIS原理與應用
     <div><b>課程</b>　海山地區社區GIS原理與應用</div>
     <div style="padding-left:3.2em;text-indent:-3.2em"><b>組員</b>　施閔薰、曾欣楹、何秉諭、陳柏翰、王沛瑀、曾昱銘、廖芝敏、蔡廷函、許芳瑜</div>
   </div>
+  <a class="ptlink" href="points/" target="_blank" rel="noopener">📋 22 點位導覽網站（照片、故事、交通、老地圖對照）↗</a>
   ${say('嗨，我是阿麴！我想沿著大漢溪，從樹林一路走到三峽，找回 2017 年三鶯走路節手冊裡的地方，再加上我們新找到的點，一共 22 個。陪我一起去蓋章好嗎？')}
   <p>22 個站<b>每一站都有一題問答</b>，<b>答對才能蓋章</b>。地圖上有 <b>11 個主站</b>（方形紅框）和 <b>11 個小站</b>（圓形），22 站全部蓋完就能拿到完成證明。</p>
   <div class="row"><input type="text" id="nick" maxlength="12" placeholder="你的暱稱（會寫在完成證明上）" aria-label="你的暱稱" value="${esc(S.name)}"></div>
